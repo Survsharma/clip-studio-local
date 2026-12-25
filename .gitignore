@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env*
+*.pem
+*.key
+.streamlit/secrets.toml
+projects/
+models/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.wav
+*.srt
+*.ass
+*.zip

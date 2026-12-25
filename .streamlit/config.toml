@@ -1,0 +1,8 @@
+[server]
+address = "127.0.0.1"
+maxUploadSize = 1024
+[theme]
+base = "dark"
+primaryColor = "#24B7A0"
+[browser]
+gatherUsageStats = false

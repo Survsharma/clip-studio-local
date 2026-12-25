@@ -1,0 +1,8 @@
+streamlit>=1.40,<2
+faster-whisper>=1.1,<2
+imageio-ffmpeg>=0.5,<1
+yt-dlp[default]
+
+# CPU-only tracking and motion analysis
+numpy>=1.26,<3
+opencv-python-headless>=4.10,<5
