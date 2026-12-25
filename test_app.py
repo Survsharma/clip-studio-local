@@ -38,3 +38,15 @@ class AppFlow(unittest.TestCase):
             click('Render clip')
             result = next(iter(ui.session_state['exports'].values()))
             self.assertGreater(probe(result)[0], 3.8)
+
+    def test_demo_without_upload_or_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path('app.py').read_text(encoding='utf-8').replace(
+                'Path(__file__).resolve().parent', f'Path({folder!r})')
+            ui = AppTest.from_string(script, default_timeout=60).run()
+            ui.radio[0].set_value('Built-in demo').run()
+            next(x for x in ui.button if x.label == 'Analyze video').click().run()
+            self.assertFalse(ui.exception)
+            self.assertFalse(ui.error, [x.value for x in ui.error])
+            self.assertEqual(ui.session_state['clips'][0]['peak'], 40)
+            self.assertEqual(ui.session_state['segments'], [])

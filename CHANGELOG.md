@@ -1,3 +1,9 @@
+# Unreleased
+
+- Fix missed short peaks in quiet gameplay recordings while preserving silent-video fallback.
+- Add a local demo with one audio and visual event at 40 seconds.
+- Run the UI, ranking and export tests on Windows and Linux.
+
 # 0.3.0
 
 - Run without a speech model by switching off transcription. This keeps motion and audio scanning available.

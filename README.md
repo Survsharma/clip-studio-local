@@ -1,5 +1,13 @@
-# Clip Studio Local — v0.3.0
+# Clip Studio Local
 A CPU-first personal video clipper for Windows 10/11. No account, API key, Ollama or subscription required. Source code included.
+
+[Download current source](https://github.com/Survsharma/clip-studio-local/archive/refs/heads/main.zip) · [Windows and Linux checks](https://github.com/Survsharma/clip-studio-local/actions/workflows/tests.yml) · [Report a problem](https://github.com/Survsharma/clip-studio-local/issues/new?template=bug.md)
+
+## Try a highlight without your own footage
+
+After setup, select **Built-in demo** and click **Analyze video**. The app generates one minute of video locally. A turquoise square appears with a brief tone at **00:40**. The first suggestion should include that moment. Select **Render clip** to check the exported video. No speech model is needed. Subsequent re-ranking uses your sidebar settings.
+
+This example reproduces a bug in v0.3.0. When an event occupied less than 5% of a quiet recording, the scoring algorithm could give it zero weight. The current version checks the strongest signal when the usual percentile range collapses. Constant signals still score zero. See the [regression tests](test_highlights.py).
 
 ## Setup
 1. Extract the ZIP to a normal writable folder such as Documents\ClipStudio. Do not run from inside the ZIP.

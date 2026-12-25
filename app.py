@@ -32,22 +32,31 @@ with st.sidebar:
         st.rerun()
 
 st.subheader('1 · Import your video')
-mode=st.radio('Source',['Upload a file','Local file path (large videos)','Authorized video link'],horizontal=True)
+mode=st.radio('Source',['Upload a file','Local file path (large videos)','Authorized video link','Built-in demo'],horizontal=True)
 file=None; pathstr=''; url=''; permitted=False
 if mode=='Upload a file': file=st.file_uploader('MP4, MOV, MKV or WebM',type=['mp4','mov','mkv','webm','avi','m4v'])
 elif mode=='Local file path (large videos)': pathstr=st.text_input('Full video file path',placeholder=r'C:\Users\YourName\Videos\video.mp4')
+elif mode=='Built-in demo':
+    st.info('Demo settings override the sidebar for this run. Gaming highlights, 15–30 seconds, no transcription. Look for a turquoise square and a tone at 40 seconds.')
 else:
     url=st.text_input('Video URL',placeholder='https://...')
     permitted=st.checkbox('I own this content or have permission to download and reuse it, and the platform permits the download.')
     st.caption('Best-effort link importer, up to 720p where available. Some sites block downloads or require additional setup. Use a local authorized file if a link fails.')
 
-if st.button('Analyze video',type='primary',disabled=not (file is not None or pathstr.strip() or (url.strip() and permitted))):
+if st.button('Analyze video',type='primary',disabled=not (mode=='Built-in demo' or file is not None or pathstr.strip() or (url.strip() and permitted))):
     try:
         for key in ('project','source','segments','duration','clips','exports','timeline','has_audio'):
             st.session_state.pop(key,None)
         job=PROJECTS/uuid.uuid4().hex[:10]; job.mkdir()
         with st.status('Processing video…',expanded=True) as status:
-            if mode=='Upload a file':
+            if mode=='Built-in demo':
+                from demo import make_demo
+                source=job/'demo.mp4'
+                make_demo(source)
+                analysis_mode='Gaming highlights'
+                lo,hi=15,30
+                transcribe=False
+            elif mode=='Upload a file':
                 source=job/('source'+Path(file.name).suffix.lower()); source.write_bytes(file.getbuffer())
             elif mode=='Local file path (large videos)':
                 source=Path(pathstr.strip().strip('"')).expanduser().resolve()

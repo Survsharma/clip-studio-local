@@ -83,7 +83,12 @@ def _relative(values):
     if not values: return []
     arr=np.array(values,dtype=float)
     lo,hi=np.percentile(arr,[20,95])
-    if hi-lo<1e-4: return [0.0]*len(arr)
+    # With sparse activity even the 95th percentile can be background.
+    # Keep the usual robust scaling unless that range has collapsed.
+    if hi - lo < 1e-4:
+        hi = arr.max()
+        if hi - lo < 1e-4:
+            return [0.0] * len(arr)
     return np.clip((arr-lo)/(hi-lo),0,1).tolist()
 
 def scan_gameplay(source, duration, has_audio, progress=None):
