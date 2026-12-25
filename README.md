@@ -1,4 +1,14 @@
 # Clip Studio Local
+## Browser editor
+
+[Download the standalone editor](https://github.com/Survsharma/clip-studio-local/raw/refs/heads/main/docs/index.html) and open the HTML file in a recent Chrome or Edge browser. No Python, account or video upload is required. Use the silent demo or choose a local video, drag the green handles, choose a frame and export. Keep the tab visible until the download button appears.
+
+The browser records in real time, so cut times are approximate. MP4 availability and codecs depend on the browser. WebM is the fallback. Start with a short video, as exports use memory. The desktop version below adds transcription and automated analysis.
+
+[Send editor feedback](https://github.com/Survsharma/clip-studio-local/issues/new?template=editor.md)
+
+## Desktop app
+
 A CPU-first personal video clipper for Windows 10/11. No account, API key, Ollama or subscription required. Source code included.
 
 [Download current source](https://github.com/Survsharma/clip-studio-local/archive/refs/heads/main.zip) · [Windows and Linux checks](https://github.com/Survsharma/clip-studio-local/actions/workflows/tests.yml) · [Report a problem](https://github.com/Survsharma/clip-studio-local/issues/new?template=bug.md)

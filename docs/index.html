@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f6f6f0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data: blob:; base-uri 'none'; form-action 'none'"
+  />
+  <title>Clip Studio Local · Browser editor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f6f0;
+      color: #18271f;
+      font:
+        15px Arial,
+        sans-serif;
+    }
+    header,
+    main,
+    footer {
+      max-width: 1170px;
+      margin: auto;
+      padding: 0 28px;
+    }
+    header,
+    footer,
+    .row,
+    nav,
+    .brand,
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header {
+      height: 80px;
+      border-bottom: 1px solid #d8ded6;
+    }
+    .brand {
+      font-size: 21px;
+      letter-spacing: -1px;
+      font-weight: 750;
+      gap: 10px;
+    }
+    .brand svg {
+      width: 35px;
+    }
+    .brand span {
+      font-weight: 400;
+    }
+    a {
+      color: #205640;
+      text-underline-offset: 4px;
+    }
+    nav a,
+    footer {
+      font-size: 14px;
+    }
+    button,
+    .button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #cbd3ca;
+      background: white;
+      border-radius: 10px;
+      padding: 11px 15px;
+      min-width: 0;
+    }
+    button,
+    .button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .button {
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    button:hover,
+    .button:hover {
+      filter: brightness(0.95);
+      border-color: #678d77;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    :focus-visible {
+      outline: 3px solid #268a70;
+      outline-offset: 3px;
+    }
+    .dark {
+      background: #193e30;
+      color: white;
+      border-color: #193e30;
+    }
+    h1 {
+      font-size: clamp(32px, 4vw, 53px);
+      letter-spacing: -0.055em;
+      margin: 0 0 9px;
+    }
+    p {
+      line-height: 1.5;
+      margin: 0;
+      color: #52645b;
+    }
+    .intro {
+      padding: 32px 0 25px;
+    }
+    .intro button {
+      padding: 15px 22px;
+      white-space: nowrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      gap: 22px;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid #d9dfd7;
+      border-radius: 20px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .viewer {
+      background: #13251f;
+      color: #fff;
+      border: none;
+      padding: 15px 16px 20px;
+    }
+    .frame {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 16/9;
+      background: #091410;
+      overflow: hidden;
+      border-radius: 12px;
+      position: relative;
+    }
+    .frame canvas {
+      position: absolute;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+    }
+    .controls {
+      margin: 14px 0;
+      font-size: 13px;
+      gap: 10px;
+    }
+    .controls button {
+      border: none;
+      color: #16372a;
+      background: #c0f69b;
+      padding: 0;
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+    }
+    .controls svg {
+      width: 17px;
+      fill: currentColor;
+    }
+    .mono,
+    output,
+    input[type="number"] {
+      font: 13px monospace;
+      white-space: nowrap;
+    }
+    #filename {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      margin-left: auto;
+      color: #c4d2ca;
+    }
+    .track {
+      position: relative;
+      height: 61px;
+      margin: 0 10px;
+      touch-action: none;
+      cursor: crosshair;
+      background: #2a4439;
+      border-radius: 7px;
+    }
+    #film {
+      width: 100%;
+      height: 100%;
+      border-radius: 7px;
+      opacity: 0.75;
+    }
+    #range {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 100%;
+      border-block: 3px solid #c0f69b;
+      pointer-events: none;
+    }
+    #cursor {
+      width: 2px;
+      background: white;
+      position: absolute;
+      top: -5px;
+      bottom: -5px;
+      box-shadow: 0 0 3px #000;
+      pointer-events: none;
+    }
+    .handle {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      width: 17px;
+      margin-left: -8.5px;
+      background: #c0f69b;
+      cursor: ew-resize;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: #193e30;
+      font-size: 11px;
+      z-index: 2;
+    }
+    .ruler {
+      font: 11px monospace;
+      color: #bfd0c6;
+      margin: 10px 6px 0;
+    }
+    .muted,
+    small {
+      font-size: 13px;
+      color: #596e62;
+      line-height: 1.45;
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.7px;
+      margin: 0;
+    }
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    label,
+    legend {
+      font-size: 13px;
+      font-weight: 600;
+      display: block;
+      margin: 17px 0 7px;
+    }
+    input,
+    select {
+      width: 100%;
+    }
+    input[type="range"] {
+      padding: 0;
+      accent-color: #24624b;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .fields input {
+      padding: 12px 8px;
+      font-size: 15px;
+    }
+    .subtle {
+      font-size: 13px;
+      padding: 4px;
+      background: none;
+      border: 0;
+      color: #396b54;
+    }
+    .aspect {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .aspect button {
+      font-size: 13px;
+      padding: 10px 2px;
+    }
+    .aspect i {
+      display: block;
+      margin: 0 auto 8px;
+      width: 23px;
+      height: 15px;
+      border: 1.8px solid;
+      border-radius: 3px;
+    }
+    .aspect button:nth-child(2) i {
+      width: 12px;
+      height: 20px;
+      margin-bottom: 3px;
+    }
+    .aspect button:nth-child(3) i {
+      width: 17px;
+      height: 17px;
+      margin-bottom: 6px;
+    }
+    [aria-pressed="true"] {
+      background: #e9f6df;
+      border-color: #468561;
+    }
+    .export {
+      width: 100%;
+      padding: 15px;
+      margin-top: 19px;
+    }
+    .result {
+      background: #c0f69b;
+      border-color: #c0f69b;
+      margin-top: 10px;
+    }
+    #notice {
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+    }
+    .privacy {
+      padding: 15px 0;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .privacy svg {
+      width: 16px;
+      flex: none;
+    }
+    footer {
+      border-top: 1px solid #d8ded6;
+      margin-top: 8px;
+      padding-block: 22px;
+      flex-wrap: wrap;
+    }
+    .drag .frame {
+      outline: 4px dashed #b9f788;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    progress {
+      width: 100%;
+      accent-color: #268a70;
+    }
+    .wide {
+      width: 100%;
+    }
+    #cancel {
+      margin-top: 10px;
+    }
+    @media (max-width: 850px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .intro {
+        padding: 20px 0;
+      }
+      .panel {
+        padding: 15px;
+      }
+      header,
+      main,
+      footer {
+        padding-inline: 16px;
+      }
+      .intro p {
+        font-size: 14px;
+      }
+      header {
+        height: 65px;
+      }
+    }
+    @media (max-width: 560px) {
+      .intro {
+        display: block;
+      }
+      .intro button {
+        width: 100%;
+        margin-top: 15px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      .brand svg {
+        width: 29px;
+      }
+      nav a {
+        font-size: 12px;
+      }
+      nav {
+        gap: 9px;
+      }
+      .viewer {
+        padding: 9px 10px 14px;
+      }
+      .controls {
+        margin: 10px 0;
+      }
+      .track {
+        height: 48px;
+      }
+      .grid {
+        gap: 12px;
+      }
+      .brand span {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#193e30" />
+        <path d="M10 11h7l-4 18H6zm11 0 13 9-17 9z" fill="#c0f69b" /></svg
+      >Clip Studio <span>Local</span>
+    </div>
+    <nav>
+      <button class="subtle" id="sample">Try demo</button
+      ><a
+        href="https://github.com/Survsharma/clip-studio-local/issues/new?template=bug.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Feedback
+      </a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro row">
+      <div>
+        <h1>Cut your clip.</h1>
+        <p>Trim, reframe and export a video right in your browser.</p>
+      </div>
+      <button class="dark" id="open">＋ &nbsp; Choose video</button
+      ><input id="file" type="file" accept="video/*" hidden />
+    </div>
+    <div class="grid">
+      <section class="viewer panel" aria-label="Preview and timeline">
+        <div class="frame">
+          <canvas
+            id="screen"
+            width="1280"
+            height="720"
+            aria-label="Output preview"
+          ></canvas>
+        </div>
+        <div class="controls">
+          <button id="play" aria-label="Play selection"></button
+          ><span class="mono" id="clock"></span><span id="filename"></span>
+        </div>
+        <div
+          class="track"
+          id="track"
+          aria-label="Seek in video"
+          tabindex="0"
+          role="slider"
+          aria-valuemin="0"
+        >
+          <canvas id="film" width="960" height="72"></canvas>
+          <div id="range"></div>
+          <div id="cursor"></div>
+          <span class="handle" id="left" aria-hidden="true">||</span
+          ><span class="handle" id="right" aria-hidden="true">||</span>
+        </div>
+        <div class="row ruler">
+          <span>00:00</span><span id="middle"></span><span id="last"></span>
+        </div>
+      </section>
+      <section class="panel">
+        <fieldset id="edit">
+          <div class="row">
+            <h2>Clip settings</h2>
+            <button class="subtle" id="reset">Reset</button>
+          </div>
+          <div class="fields">
+            <div>
+              <label for="start">Start (sec)</label
+              ><input id="start" type="number" step=".1" min="0" />
+            </div>
+            <div>
+              <label for="end">End (sec)</label
+              ><input id="end" type="number" step=".1" min="0" />
+            </div>
+          </div>
+          <div class="row" style="margin-top: 10px">
+            <small>Selected duration</small><output id="duration"></output>
+          </div>
+          <label>Frame</label>
+          <div class="aspect" id="aspect">
+            <button data-r="0" aria-pressed="true"><i></i>Original</button
+            ><button data-r="0.5625" aria-pressed="false"><i></i>9:16</button
+            ><button data-r="1" aria-pressed="false"><i></i>1:1</button>
+          </div>
+          <div id="crop" hidden>
+            <label for="pos" id="posLabel">Crop position</label
+            ><input type="range" id="pos" min="0" max="100" value="50" />
+          </div>
+          <label for="size">Resolution</label
+          ><select id="size">
+            <option value="720">720p</option>
+            <option value="1080">1080p</option>
+          </select>
+          <button id="export" class="export dark">Export clip</button>
+        </fieldset>
+        <progress id="progress" value="0" max="1" hidden></progress
+        ><button id="cancel" hidden class="wide">Cancel export</button>
+        <a id="download" class="button result" hidden>Download</a>
+        <p role="status" id="notice"></p>
+      </section>
+    </div>
+    <div class="privacy muted">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <rect x="5" y="10" width="14" height="11" rx="3" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+      >Videos stay on this device. Drop a file anywhere to open it.
+    </div>
+  </main>
+  <footer>
+    <span
+      >Made by <a href="https://github.com/Survsharma">Sourav Parashar</a></span
+    ><a href="https://github.com/Survsharma/clip-studio-local"
+      >Desktop app &amp; source
+    </a>
+  </footer>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      screenCanvas = $("screen"),
+      ctx = screenCanvas.getContext("2d"),
+      film = $("film").getContext("2d");
+    const clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+    const clock = (t) =>
+      String(Math.floor(Math.round(t * 10) / 600)).padStart(2, "0") +
+      ":" +
+      ((Math.round(t * 10) % 600) / 10).toFixed(1).padStart(4, "0");
+    const demo = document.createElement("canvas");
+    demo.width = 1280;
+    demo.height = 720;
+    // An original, silent sample rendered locally, including the timeline thumbnails.
+    function scene(t) {
+      const g = demo.getContext("2d"),
+        pi = Math.PI;
+      function poly(c, ...points) {
+        g.fillStyle = c;
+        g.beginPath();
+        points.forEach(([x, y]) => g.lineTo(x, y));
+        g.closePath();
+        g.fill();
+      }
+      function line(c, w, x, y, X, Y) {
+        g.beginPath();
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.moveTo(x, y);
+        g.lineTo(X, Y);
+        g.stroke();
+      }
+      function oval(c, x, y, r, h = r) {
+        g.beginPath();
+        g.ellipse(x, y, r, h, 0, 0, pi * 2);
+        g.fillStyle = c;
+        g.fill();
+      }
+      function box(c, x, y, w, h) {
+        g.fillStyle = c;
+        g.fillRect(x, y, w, h);
+      }
+      const sky = g.createLinearGradient(0, 0, 0, 520);
+      sky.addColorStop(0, "#f48762");
+      sky.addColorStop(0.7, "#ffd491");
+      sky.addColorStop(1, "#fff1cb");
+      box(sky, 0, 0, 1280, 720);
+      oval("#fff6c5", 807, 224 + 2 * t, 133);
+      for (let i = 0; i < 10; i++) {
+        let x = ((i * 521 + t * 8) % 1550) - 180,
+          y = 60 + i * 27;
+        oval("#ffebbd99", x, y, 38 + i * 8, 4);
+        oval("#ffebbd99", x + 32, y - 4, 30, 6);
+      }
+      poly(
+        "#d47c66",
+        [0, 340],
+        [120, 190],
+        [312, 367],
+        [515, 215],
+        [590, 283],
+        [720, 171],
+        [880, 367],
+        [1090, 229],
+        [1280, 340],
+        [1280, 600],
+        [0, 600],
+      );
+      poly(
+        "#ffcb90",
+        [515, 215],
+        [590, 283],
+        [531, 255],
+        [512, 269],
+        [489, 253],
+        [441, 280],
+      );
+      poly(
+        "#ffcb90",
+        [720, 171],
+        [789, 254],
+        [732, 219],
+        [692, 245],
+        [708, 209],
+        [664, 226],
+      );
+      poly(
+        "#935568",
+        [0, 190],
+        [263, 389],
+        [426, 299],
+        [701, 456],
+        [862, 329],
+        [938, 348],
+        [1150, 169],
+        [1280, 235],
+        [1280, 540],
+        [0, 540],
+      );
+      poly(
+        "#613f59",
+        [0, 259],
+        [176, 373],
+        [390, 420],
+        [515, 494],
+        [832, 482],
+        [1040, 345],
+        [1280, 306],
+        [1280, 619],
+        [0, 600],
+      );
+      const lake = g.createLinearGradient(0, 470, 0, 720);
+      lake.addColorStop(0, "#ffcd91");
+      lake.addColorStop(1, "#d67565");
+      box(lake, 0, 480, 1280, 240);
+      for (let i = 0; i < 65; i++) {
+        let x = 803 + Math.sin(i * 162) * ((i + 15) * 3) + Math.sin(t + i) * 10;
+        box("#fff2b4aa", x, 483 + 3 * i, 14 + i * 0.9, 2.4);
+      }
+      function pine(x, y, h, c) {
+        box(c, x - h * 0.02, y - h, h * 0.04, h);
+        for (let j = 0; j < 4; j++) {
+          let w = h * (0.08 + 0.04 * j);
+          poly(
+            c,
+            [x, y - h * (1.08 - 0.17 * j)],
+            [x - w, y - h * (0.7 - 0.2 * j)],
+            [x + w, y - h * (0.7 - 0.2 * j)],
+          );
+        }
+      }
+      for (let k = 0; k < 2; k++) {
+        let c = k ? "#112f36" : "#25434b";
+        for (let x = 0; x < 1290; x += 8) {
+          let y =
+            (k ? 708 : 562) -
+            Math.abs(x - 719) * 0.29 +
+            26 * Math.sin(x * 0.009 + k);
+          box(c, x, y, 9, 720 - y);
+          pine(
+            x,
+            y + 3,
+            (k ? 47 : 21) * (1 + Math.sin(x * 131)) + 0.02 * Math.abs(x - 719),
+            c,
+          );
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        let x = 340 + 22 * i + t * 18,
+          y = 110 + Math.sin(i) * 22,
+          dy = Math.sin(i + t * 4) * 6;
+        line("#493948", 2.5, x - 9, y + dy, x, y + 4);
+        line("#493948", 2.5, x, y + 4, x + 9, y + dy);
+      }
+      const dark = "#282634";
+      line(dark, 5, -10, 318, 1290, 58);
+      line(dark, 2, -10, 306, 1290, 46);
+      let x = 370 + 44 * t,
+        y = 316 - 0.2 * x;
+      g.save();
+      g.translate(x, y);
+      g.scale(0.85, 0.85);
+      line(dark, 10, 0, 0, 0, 75);
+      line(dark, 13, -33, 6.6, 33, -6.6);
+      oval(dark, 0, 0, 13);
+      g.translate(0, 65);
+      g.rotate(0.022 * Math.sin(t * 2));
+      function rounded(c, x, y, w, h, r) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.roundRect(x, y, w, h, r);
+        g.fill();
+      }
+      rounded(dark, -100, 0, 200, 154, 27);
+      rounded("#ef5033", -94, 5, 188, 141, 21);
+      rounded("#ffbd69", -88, 11, 176, 7, 3);
+      for (let j = 0; j < 3; j++) {
+        let a = -86 + j * 59;
+        rounded(dark, a, 23, 53, 74, 7);
+        rounded("#405564", a + 4, 27, 45, 65, 5);
+        poly("#839196", [a + 6, 32], [a + 38, 32], [a + 6, 65]);
+      }
+      box("#ffce81", -94, 105, 188, 7);
+      rounded(dark, -74, 145, 148, 12, 6);
+      g.restore();
+      return demo;
+    }
+    let vid = null,
+      url = "",
+      len = 12,
+      a = 1,
+      b = 9,
+      t = 3,
+      ratio = 0,
+      playing = false,
+      busy = false,
+      origin = 0,
+      raf = 0,
+      job = 0,
+      sourceName = "Alpine ride · Silent demo",
+      ac,
+      node,
+      rec,
+      stream,
+      aborted = false;
+    const types = [
+      "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+      "video/mp4",
+      "video/mp4;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ];
+    const supported = types.filter(
+      (s) =>
+        window.MediaRecorder &&
+        MediaRecorder.isTypeSupported(s) &&
+        screenCanvas.captureStream,
+    );
+    const notice = (s) => ($("notice").textContent = s);
+    function info() {
+      notice(
+        supported.length
+          ? (supported[0].includes("mp4") ? "MP4" : "WebM") +
+              " · Exports take the length of the clip. Keep this tab visible."
+          : "Export unavailable. Try a recent Chrome or Edge browser.",
+      );
+      $("export").disabled = !supported.length;
+    }
+    function clearResult() {
+      if (!$("download").hidden) {
+        URL.revokeObjectURL($("download").href);
+        $("download").hidden = true;
+      }
+      info();
+    }
+    function dims() {
+      return vid ? [vid.videoWidth, vid.videoHeight] : [1280, 720];
+    }
+    function setup() {
+      let [w, h] = dims(),
+        r = ratio || w / h,
+        s = +$("size").value;
+      const scale = Math.min(s / Math.min(r, 1), (s * 16) / 9 / Math.max(r, 1));
+      screenCanvas.width = Math.max(2, 2 * Math.round((scale * r) / 2));
+      screenCanvas.height = Math.max(2, 2 * Math.round(scale / 2));
+      $("crop").hidden = !ratio || Math.abs(w / h - r) < 0.001;
+      $("posLabel").textContent =
+        w / h > r ? "Horizontal position" : "Vertical position";
+      for (let e of $("aspect").children)
+        e.setAttribute("aria-pressed", +e.dataset.r === ratio);
+      draw();
+      clearResult();
+    }
+    function draw() {
+      let [w, h] = dims(),
+        W = screenCanvas.width,
+        H = screenCanvas.height,
+        r = W / H,
+        p = $("pos").value / 100;
+      let sw = Math.min(w, h * r),
+        sh = Math.min(h, w / r);
+      if (!vid || vid.readyState >= 2)
+        ctx.drawImage(
+          vid || scene(t),
+          (w - sw) * p,
+          (h - sh) * p,
+          sw,
+          sh,
+          0,
+          0,
+          W,
+          H,
+        );
+      $("cursor").style.left = (t / len) * 100 + "%";
+      $("clock").textContent = clock(t) + " / " + clock(len);
+      $("track").setAttribute("aria-valuenow", t.toFixed(2));
+      if (busy) $("progress").value = clamp((t - a) / (b - a), 0, 1);
+    }
+    function sync() {
+      $("start").value = +a.toFixed(3);
+      $("end").value = +b.toFixed(3);
+      $("end").max = len;
+      $("start").max = len;
+      $("duration").textContent = (b - a).toFixed(2) + " s";
+      $("left").style.left = $("range").style.left = (a / len) * 100 + "%";
+      $("right").style.left = (b / len) * 100 + "%";
+      $("range").style.width = ((b - a) / len) * 100 + "%";
+      $("middle").textContent = clock(len / 2);
+      $("last").textContent = clock(len);
+      $("filename").textContent = sourceName;
+      $("track").setAttribute("aria-valuemax", len);
+    }
+    function seek(v) {
+      t = clamp(v, 0, len);
+      if (vid) vid.currentTime = t;
+      draw();
+    }
+    function icon() {
+      const label = playing ? "Pause" : "Play selection";
+      $("play").setAttribute("aria-label", label);
+      $("play").innerHTML =
+        '<svg viewBox="0 0 20 20"><path d="' +
+        (playing ? "M4 3h4v14H4zM12 3h4v14h-4z" : "M4 2l14 8-14 8z") +
+        '"/></svg>';
+    }
+    function pause() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      vid?.pause();
+      icon();
+    }
+    function tick() {
+      if (!playing) return;
+      t = Math.min(
+        b,
+        vid ? vid.currentTime : (performance.now() - origin) / 1000,
+      );
+      draw();
+      if (t >= b || vid?.ended) {
+        pause();
+        if (busy) finish();
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    async function play() {
+      if (playing) {
+        pause();
+        return;
+      }
+      if (t >= b - 0.05 || t < a) seek(a);
+      playing = true;
+      icon();
+      try {
+        if (ac?.state === "suspended") await ac.resume();
+        if (vid) await vid.play();
+        origin = performance.now() - t * 1000;
+        if (playing) tick();
+      } catch {
+        pause();
+        if (busy) finish(true);
+        notice(
+          "Could not play this video. Try an MP4 encoded with H.264 and AAC.",
+        );
+      }
+    }
+    $("play").onclick = play;
+    function change(which, v) {
+      if (busy) return;
+      pause();
+      let gap = Math.min(0.25, len);
+      if (which === "left") a = clamp(v, 0, b - gap);
+      else b = clamp(v, a + gap, len);
+      clearResult();
+      sync();
+      seek(which === "left" ? a : Math.max(a, b - 0.04));
+    }
+    for (const [id, side] of [
+      ["start", "left"],
+      ["end", "right"],
+    ])
+      $(id).onchange = (e) => change(side, +e.target.value);
+    let dragging = "";
+    function move(e) {
+      if (!dragging || busy) return;
+      let rect = $("track").getBoundingClientRect(),
+        v = ((e.clientX - rect.left) / rect.width) * len;
+      if (dragging === "seek") seek(v);
+      else change(dragging, v);
+    }
+    $("track").onpointerdown = (e) => {
+      if (busy) return;
+      pause();
+      dragging = e.target.className === "handle" ? e.target.id : "seek";
+      $("track").setPointerCapture(e.pointerId);
+      move(e);
+    };
+    $("track").onpointermove = move;
+    $("track").onlostpointercapture = () => (dragging = "");
+    $("track").onkeydown = (e) => {
+      if (!busy && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        pause();
+        seek(t + (e.key === "ArrowLeft" ? -0.1 : 0.1));
+      }
+    };
+    $("aspect").onclick = (e) => {
+      const btn = e.target.closest("button");
+      if (btn) {
+        ratio = +btn.dataset.r;
+        $("pos").value = 50;
+        setup();
+      }
+    };
+    $("size").onchange = setup;
+    $("pos").oninput = () => {
+      draw();
+      clearResult();
+    };
+    $("reset").onclick = () => {
+      pause();
+      a = 0;
+      b = len;
+      ratio = 0;
+      $("pos").value = 50;
+      $("size").value = 720;
+      seek(0);
+      sync();
+      setup();
+    };
+    function videoElement(src) {
+      let v = document.createElement("video");
+      v.playsInline = true;
+      v.preload = "auto";
+      v.src = src;
+      return v;
+    }
+    function free(v) {
+      if (v) {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      }
+    }
+    function thumbs() {
+      film.clearRect(0, 0, 960, 72);
+      let k = job,
+        i = 0;
+      function tile(src) {
+        const [w, h] = dims(),
+          s = Math.min(w / 96, h / 72);
+        film.drawImage(
+          src,
+          (w - 96 * s) / 2,
+          (h - 72 * s) / 2,
+          96 * s,
+          72 * s,
+          96 * i,
+          0,
+          96,
+          72,
+        );
+      }
+      if (!vid) {
+        for (; i < 10; i++) tile(scene(((i + 0.5) * len) / 10));
+        return;
+      }
+      const v = videoElement(url);
+      v.muted = true;
+      function next() {
+        if (k !== job || i >= 10) {
+          free(v);
+          return;
+        }
+        v.currentTime = ((i + 0.5) * len) / 10;
+      }
+      v.onloadedmetadata = next;
+      v.onseeked = () => {
+        if (k === job) {
+          tile(v);
+          i++;
+        }
+        next();
+      };
+    }
+    function unload() {
+      pause();
+      node?.disconnect();
+      node = null;
+      free(vid);
+      vid = null;
+      if (url) URL.revokeObjectURL(url);
+      url = "";
+      job++;
+    }
+    function sample() {
+      unload();
+      len = 12;
+      a = 1;
+      b = 9;
+      t = 3;
+      sourceName = "Alpine ride · Silent demo";
+      ratio = 0;
+      $("pos").value = 50;
+      sync();
+      setup();
+      thumbs();
+      icon();
+    }
+    $("sample").onclick = sample;
+    function loadFile(f) {
+      if (!f || busy) return;
+      pause();
+      const id = ++job,
+        link = URL.createObjectURL(f),
+        v = videoElement(link);
+      clearResult();
+      notice("Opening video…");
+      $("export").disabled = true;
+      function fail() {
+        free(v);
+        URL.revokeObjectURL(link);
+        if (id === job) {
+          info();
+          notice(
+            "Cannot open this file. Try an H.264 MP4 with a finite duration.",
+          );
+        }
+      }
+      v.onerror = fail;
+      v.onloadeddata = () => {
+        if (
+          id !== job ||
+          busy ||
+          !isFinite(v.duration) ||
+          v.duration <= 0 ||
+          !v.videoWidth
+        )
+          return fail();
+        v.onloadeddata = null;
+        unload();
+        url = link;
+        vid = v;
+        sourceName = f.name;
+        len = v.duration;
+        t = a = 0;
+        b = Math.min(len, 30);
+        ratio = 0;
+        $("pos").value = 50;
+        v.onseeked = () => {
+          if (v === vid) draw();
+        };
+        v.onerror = () => {
+          pause();
+          if (busy) finish(true);
+          notice("Video decoding failed. Try another file.");
+        };
+        v.onended = () => {
+          if (playing) tick();
+        };
+        setup();
+        sync();
+        thumbs();
+      };
+    }
+    $("open").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      loadFile(e.target.files[0]);
+      e.target.value = "";
+    };
+    document.ondragover = (e) => {
+      e.preventDefault();
+      document.body.classList.add("drag");
+    };
+    document.ondragleave = () => document.body.classList.remove("drag");
+    document.ondrop = (e) => {
+      e.preventDefault();
+      document.body.classList.remove("drag");
+      loadFile(e.dataTransfer.files[0]);
+    };
+    function lock(on) {
+      busy = on;
+      for (let id of ["edit", "open", "play", "sample"]) $(id).disabled = on;
+      $("progress").hidden = $("cancel").hidden = !on;
+      $("track").setAttribute("aria-disabled", on);
+    }
+    let audioOut;
+    function unlock() {
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      rec = null;
+      if (audioOut) {
+        node?.disconnect(audioOut);
+        audioOut = null;
+      }
+      lock(false);
+    }
+    function finish(cancel = false) {
+      aborted = cancel;
+      pause();
+      if (rec && rec.state !== "inactive") rec.stop();
+      if (cancel) notice("Export cancelled. Your clip settings are unchanged.");
+    }
+    $("cancel").onclick = () => finish(true);
+    document.onvisibilitychange = () => {
+      if (document.hidden && busy) finish(true);
+    };
+    $("export").onclick = async () => {
+      if (busy || !supported.length) return;
+      pause();
+      clearResult();
+      aborted = false;
+      lock(true);
+      $("progress").value = 0;
+      notice("Preparing your clip…");
+      try {
+        if (vid) {
+          ac ??= new AudioContext();
+          await ac.resume();
+          if (!node) {
+            node = ac.createMediaElementSource(vid);
+            node.connect(ac.destination);
+          }
+          audioOut = ac.createMediaStreamDestination();
+          node.connect(audioOut);
+        }
+        seek(a);
+        if (vid?.seeking)
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(
+              () => reject(Error("Seeking timed out.")),
+              10000,
+            );
+            vid.addEventListener(
+              "seeked",
+              () => {
+                clearTimeout(timer);
+                resolve();
+              },
+              { once: true },
+            );
+          });
+        if (aborted) {
+          unlock();
+          return;
+        }
+        draw();
+        stream = screenCanvas.captureStream(30);
+        if (audioOut) stream.addTrack(audioOut.stream.getAudioTracks()[0]);
+        let chunks = [];
+        for (let mimeType of supported) {
+          try {
+            rec = new MediaRecorder(stream, {
+              mimeType,
+              videoBitsPerSecond: $("size").value === "720" ? 4000000 : 7000000,
+            });
+            break;
+          } catch {}
+        }
+        if (!rec) throw Error("No encoder");
+        rec.ondataavailable = (e) => {
+          if (e.data.size) chunks.push(e.data);
+        };
+        let failed = false;
+        rec.onerror = () => {
+          failed = true;
+          finish(true);
+          notice(
+            "Recording failed. Try a lower resolution or another browser.",
+          );
+        };
+        rec.onstop = () => {
+          const type = chunks[0]?.type || rec.mimeType,
+            ext = type.includes("mp4") ? "mp4" : "webm";
+          unlock();
+          if (aborted || failed) return;
+          if (!chunks.length) {
+            notice("No data recorded. Try a longer clip.");
+            return;
+          }
+          const output = new Blob(chunks, { type }),
+            dl = $("download");
+          dl.href = URL.createObjectURL(output);
+          dl.download =
+            (vid ? sourceName.replace(/\.[^.]*$/, "") : "alpine-ride") +
+            "-clip." +
+            ext;
+          dl.textContent = "Download " + ext.toUpperCase();
+          dl.hidden = false;
+          notice(
+            "Ready · " +
+              screenCanvas.width +
+              " × " +
+              screenCanvas.height +
+              " · " +
+              (output.size / 1e6).toFixed(2) +
+              " MB",
+          );
+        };
+        rec.start(500);
+        notice("Exporting in real time. Keep this tab visible.");
+        await play();
+      } catch {
+        pause();
+        unlock();
+        notice(
+          "Export unavailable. Try Chrome or Edge with a shorter clip at 720p.",
+        );
+      }
+    };
+    sample();
+  </script>
+</html>
